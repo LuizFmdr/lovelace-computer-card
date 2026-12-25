@@ -25,7 +25,7 @@ const STYLE = `
   .name { display: flex; align-items: center; gap: 6px; }
   .name i { width: 10px; height: 10px; border-radius: 3px; }
   /* Shrinks with the tile, so "100.0%" fits on a narrow phone. */
-  .value { font-size: clamp(0.875rem, 9cqi - 8px, 1.5rem); line-height: 1.4; }
+  .value { font-size: clamp(0.875rem, 9cqi - 9px, 1.5rem); line-height: 1.4; }
   .value, .value + .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chart { --ha-card-background: transparent; --ha-card-border-width: 0; --ha-card-box-shadow: none; margin: 4px -16px 0; }
   .info { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px 16px; }
@@ -48,6 +48,7 @@ class ComputerCard extends HTMLElement {
   }
 
   setConfig(config) {
+    if (!config.title) throw new Error("title is required");
     if (!config.cpu?.usage) throw new Error("cpu.usage is required");
     this._config = config;
     this._dark = undefined;
@@ -93,15 +94,14 @@ class ComputerCard extends HTMLElement {
       mark.style.background = metric.color;
       return this._button(
         metric.usage,
-        metric.label,
         el("div", "name muted", mark, metric.label),
         this._bind("value", metric.usage),
         this._bind("muted", metric.temperature ?? metric.detail)
       );
     });
 
-    const rows = info.map(({ entity, name }) =>
-      this._button(entity, name, el("div", "muted", name), this._bind("text", entity))
+    const rows = info.map(({ entity, name = entity }) =>
+      this._button(entity, el("div", "muted", name), this._bind("text", entity))
     );
 
     const usage = el("section", "", el("div", "muted", `Usage, last ${hours_to_show} h`));
@@ -141,9 +141,8 @@ class ComputerCard extends HTMLElement {
     return node;
   }
 
-  _button(entity, label, ...children) {
+  _button(entity, ...children) {
     const button = el("button", "", ...children);
-    button.setAttribute("aria-label", `${label} details`);
     button.addEventListener("click", () =>
       this.dispatchEvent(
         new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: entity } })

@@ -13,13 +13,15 @@ The card fits phones, follows your theme and says when a computer is offline. Ta
 
 ## Install the card
 
-**With HACS:**
+**Home Assistant 2026.11 or newer:**
 
-1. In HACS, open the menu with the three dots and select **Custom repositories**.
-2. Add `https://github.com/LuizFmdr/lovelace-computer-card` with the type **Dashboard**.
-3. Download **Computer Card** and reload the browser.
+1. Go to **Settings** > **Marketplace** and select **Add from link**.
+2. Enter `https://github.com/LuizFmdr/lovelace-computer-card` and select **Add**.
+3. Install **Computer Card** and reload the browser.
 
-**Without HACS:** copy `computer-card.js` to `/config/www/`. Then add `/local/computer-card.js?v=1` as a dashboard resource of the type **JavaScript module**. Raise the number after each update, or the browser keeps the old file.
+**Home Assistant 2026.10 or older:** in [HACS](https://hacs.xyz), open the menu with the three dots and select **Custom repositories**. Add the same link with the type **Dashboard**, then download **Computer Card** and reload the browser.
+
+**By hand:** copy `computer-card.js` to `/config/www/`. Then add `/local/computer-card.js?v=1` as a dashboard resource of the type **JavaScript module**. Raise the number after each update, or the browser keeps the old file.
 
 The card is tested with Home Assistant 2026.12.
 
@@ -52,7 +54,7 @@ info:
 | `gpu.usage`, `ram.usage` | No | GPU and RAM usage in percent. Without the sensor, the card leaves out that tile. |
 | `cpu.temperature`, `gpu.temperature`, `ram.temperature` | No | Shown under the usage and in the temperature chart |
 | `cpu.detail`, `gpu.detail`, `ram.detail` | No | Any sensor to show under the usage when there is no temperature |
-| `info` | No | List of extra values, each with `name` and `entity` |
+| `info` | No | List of extra values, each with `entity` and an optional `name` |
 | `subtitle`, `icon` | No | Text and icon in the header |
 | `hours_to_show` | No | Length of the history, 24 by default |
 
@@ -76,16 +78,20 @@ Read [install.ps1](agents/windows/install.ps1) before you run it. It does this:
 
 - It installs LibreHardwareMonitor with `winget`, together with PawnIO, a signed kernel driver that reads the CPU temperature. It accepts their licenses for you.
 - It starts LibreHardwareMonitor as administrator each time you log on.
-- It turns on the web server of LibreHardwareMonitor with a login, and lets only Home Assistant through the firewall.
+- It turns on the web server of LibreHardwareMonitor with a login, and lets only Home Assistant through the firewall. The login and the values travel over your network without encryption.
+- It turns off the sensors of the mainboard and the network adapters, because they add over 100 sensors. This includes the fan speeds from the mainboard.
+- It restores its settings at each start, because version 0.9.6 cannot keep the password. Changes that you make in the menus of the program are lost.
 
-1. Put a new password of at least 16 characters in a text file. Do not use this password anywhere else, because the installer saves it as plain text in the program folder, where every user of the PC can read it.
-2. Run this in PowerShell as administrator, with the IP address of your Home Assistant:
+1. Log on with the account that you normally use. It must be an administrator, because the program starts when this account logs on.
+2. [Download this repository](https://github.com/LuizFmdr/lovelace-computer-card/archive/refs/heads/main.zip) and extract it.
+3. Put a new password of at least 16 characters in a text file. Do not use this password anywhere else, because the installer saves it as plain text in the program folder, where every user of the PC can read it.
+4. Open PowerShell as administrator, go to the extracted folder with `cd`, and run this with the IP address of your Home Assistant:
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\agents\windows\install.ps1 -HomeAssistantIp 192.168.1.10 -PasswordFile C:\path\to\password.txt
    ```
 
-3. In Home Assistant, add the **LibreHardwareMonitor** integration with the IP address of the PC, port `8085`, the user `homeassistant` and the password.
+5. In Home Assistant, add the **LibreHardwareMonitor** integration with the IP address of the PC, port `8085`, the user `homeassistant` and the password.
 
 Some anti-cheat programs block hardware drivers. PawnIO is not tested with them.
 
@@ -95,11 +101,11 @@ To remove everything, run this as administrator:
 Get-Process LibreHardwareMonitor -ErrorAction SilentlyContinue | Stop-Process -Force
 Unregister-ScheduledTask LibreHardwareMonitor -Confirm:$false
 Remove-NetFirewallRule -DisplayName 'LibreHardwareMonitor (Home Assistant)'
-winget uninstall --id LibreHardwareMonitor.LibreHardwareMonitor --exact
+winget uninstall --id LibreHardwareMonitor.LibreHardwareMonitor --exact --purge
 winget uninstall --id namazso.PawnIO --exact
 ```
 
-Keep PawnIO if another program, such as a fan controller, uses it.
+`--purge` also deletes the file with the saved password. Keep PawnIO if another program, such as a fan controller, uses it.
 
 ### macOS
 

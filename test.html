@@ -36,7 +36,7 @@
     cpu: { usage: "sensor.cpu", temperature: "sensor.cpu_temp" },
     gpu: { usage: "sensor.gpu", temperature: "sensor.gpu_temp" },
     ram: { usage: "sensor.ram", detail: "sensor.ram_used" },
-    info: [{ name: "GPU power", entity: "sensor.power" }, { name: "Not in Home Assistant", entity: "sensor.missing" }],
+    info: [{ name: "GPU power", entity: "sensor.power" }, { entity: "sensor.missing" }],
   };
   const NORMAL = {
     "sensor.cpu": "41.6 %", "sensor.cpu_temp": "72.3 °C", "sensor.gpu": "3.0 %", "sensor.gpu_temp": "48.0 °C",
@@ -80,6 +80,9 @@
     check("says Online", texts(card, ".status").join() === "Online");
     check("names a sensor that does not exist", texts(card, ".text").join() === "38.2 W,Not found");
 
+    check("uses the entity as the name when there is none", card.shadowRoot.querySelector(".info").textContent.includes("sensor.missingNot found"));
+    check("a screen reader hears the value", !card.shadowRoot.querySelector("button[aria-label]"));
+
     card.hass = hass(every("unavailable"));
     check("says Offline", texts(card, ".status").join() === "Offline");
     check("shows a dash for each offline value", texts(card, ".value").join() === "–,–,–");
@@ -100,13 +103,15 @@
     await new Promise((resolve) => setTimeout(resolve, 50));
     check("works with only a CPU sensor", texts(small, ".value").join() === "41.6 %" && small.shadowRoot.querySelectorAll(".chart").length === 1);
 
-    let message;
-    try {
-      document.createElement("computer-card").setConfig({ title: "No sensors" });
-    } catch (error) {
-      message = error.message;
-    }
-    check("asks for cpu.usage", message === "cpu.usage is required");
+    const problem = (config) => {
+      try {
+        document.createElement("computer-card").setConfig(config);
+      } catch (error) {
+        return error.message;
+      }
+    };
+    check("asks for cpu.usage", problem({ title: "No sensors" }) === "cpu.usage is required");
+    check("asks for a title", problem({ cpu: CONFIG.cpu }) === "title is required");
   }
 
   run()
