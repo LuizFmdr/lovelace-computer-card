@@ -1,0 +1,74 @@
+# A dashboard with one card for each computer. In Home Assistant, create an empty dashboard, open its
+# raw configuration editor and paste this file. Then replace the sensors with your own.
+# The names below are what the three integrations create for computers called "desktop" and "tower".
+views:
+  - title: Computers
+    type: sections
+    max_columns: 3
+    sections:
+      - type: grid
+        cards:
+          - type: custom:computer-card
+            title: Windows
+            subtitle: Ryzen 7 9800X3D · RTX 4080 SUPER · 32 GB
+            icon: mdi:microsoft-windows
+            cpu:
+              usage: sensor.desktop_amd_ryzen_7_9800x3d_cpu_total_load
+              temperature: sensor.desktop_amd_ryzen_7_9800x3d_core_tctl_tdie_temperature
+            gpu:
+              usage: sensor.desktop_nvidia_geforce_rtx_4080_super_gpu_core_load
+              temperature: sensor.desktop_nvidia_geforce_rtx_4080_super_gpu_core_temperature
+            ram:
+              usage: sensor.desktop_total_memory_memory_load
+              detail: sensor.desktop_total_memory_memory_used_data
+            info:
+              - name: CPU power
+                entity: sensor.desktop_amd_ryzen_7_9800x3d_package_power
+              - name: GPU power
+                entity: sensor.desktop_nvidia_geforce_rtx_4080_super_gpu_package_power
+              - name: GPU memory
+                entity: sensor.desktop_nvidia_geforce_rtx_4080_super_gpu_memory_used_data
+      - type: grid
+        cards:
+          - type: custom:computer-card
+            title: Mac
+            subtitle: Apple M2 Max · 32 GB
+            icon: mdi:apple
+            cpu:
+              usage: sensor.mac_cpu_usage
+              temperature: sensor.mac_cpu_temperature
+            gpu:
+              usage: sensor.mac_gpu_usage
+              temperature: sensor.mac_gpu_temperature
+            ram:
+              usage: sensor.mac_ram_usage
+              detail: sensor.mac_ram_used
+            info:
+              - name: Power
+                entity: sensor.mac_power
+              - name: Swap used
+                entity: sensor.mac_swap_used
+              - name: Fan
+                entity: sensor.mac_fan_speed
+      - type: grid
+        cards:
+          - type: custom:computer-card
+            title: Unraid
+            subtitle: Ryzen 7 5700X · RTX 3050 · 40 GB
+            icon: mdi:server
+            cpu:
+              usage: sensor.tower_cpu_usage
+              temperature: sensor.tower_tctl_temperature
+            gpu:
+              usage: sensor.tower_nvidia_geforce_rtx_3050_gpu_nvidia0_processor_usage
+              temperature: sensor.tower_nvidia_geforce_rtx_3050_gpu_nvidia0_temperature
+            ram:
+              usage: sensor.tower_memory_usage
+              detail: sensor.tower_memory_use
+            info:
+              - name: GPU memory
+                entity: sensor.tower_nvidia_geforce_rtx_3050_gpu_nvidia0_memory_usage
+              - name: Array free
+                entity: sensor.tower_mnt_user_disk_free
+              - name: Cache free
+                entity: sensor.tower_mnt_cache_disk_free

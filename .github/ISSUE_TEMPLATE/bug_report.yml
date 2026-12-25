@@ -1,0 +1,29 @@
+name: Bug report
+description: The card or one of the setup files does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove passwords, tokens and private addresses before you paste anything.
+  - type: dropdown
+    attributes:
+      label: Where is the problem?
+      options: [Card, Windows setup, macOS setup, Unraid or Linux setup]
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What happened, and what did you expect?
+      description: Add a screenshot if the card looks wrong.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Card configuration
+      render: yaml
+  - type: input
+    attributes:
+      label: Versions
+      description: Home Assistant, the browser or app, and LibreHardwareMonitor, macmon or Glances
+    validations:
+      required: true

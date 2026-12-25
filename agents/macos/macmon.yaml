@@ -1,0 +1,57 @@
+# Home Assistant package for an Apple Silicon Mac that runs `macmon serve`.
+# Replace MAC_IP with the IP address of the Mac. The first `rest` entry needs a Home Assistant restart.
+rest:
+  - resource: http://MAC_IP:9090/json
+    scan_interval: 10
+    timeout: 5
+    sensor:
+      - name: Mac CPU usage
+        unique_id: macmon_cpu_usage
+        value_template: "{{ (value_json.cpu_active_ratio * 100) | round(1) }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+      - name: Mac CPU temperature
+        unique_id: macmon_cpu_temperature
+        value_template: "{{ value_json.temp.cpu_temp_avg | round(1) }}"
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+      - name: Mac GPU usage
+        unique_id: macmon_gpu_usage
+        value_template: "{{ (value_json.gpu_active_ratio * 100) | round(1) }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+      - name: Mac GPU temperature
+        unique_id: macmon_gpu_temperature
+        value_template: "{{ value_json.temp.gpu_temp_avg | round(1) }}"
+        device_class: temperature
+        unit_of_measurement: "°C"
+        state_class: measurement
+      - name: Mac RAM usage
+        unique_id: macmon_ram_usage
+        value_template: "{{ (value_json.memory.ram_usage / value_json.memory.ram_total * 100) | round(1) }}"
+        unit_of_measurement: "%"
+        state_class: measurement
+      - name: Mac RAM used
+        unique_id: macmon_ram_used
+        value_template: "{{ (value_json.memory.ram_usage / 1024**3) | round(1) }}"
+        device_class: data_size
+        unit_of_measurement: GiB
+        state_class: measurement
+      - name: Mac swap used
+        unique_id: macmon_swap_used
+        value_template: "{{ (value_json.memory.swap_usage / 1024**3) | round(1) }}"
+        device_class: data_size
+        unit_of_measurement: GiB
+        state_class: measurement
+      - name: Mac power
+        unique_id: macmon_power
+        value_template: "{{ value_json.sys_power | round(1) }}"
+        device_class: power
+        unit_of_measurement: W
+        state_class: measurement
+      - name: Mac fan speed
+        unique_id: macmon_fan_speed
+        value_template: "{{ value_json.fans[0].rpm | round(0) if value_json.fans else none }}"
+        unit_of_measurement: rpm
+        state_class: measurement

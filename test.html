@@ -1,0 +1,115 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width" />
+<title>Computer Card test</title>
+<!-- Shows the card with invented values, without Home Assistant, and checks it. Open this file in a browser.
+     Add ?dark to the address for dark mode. The charts are placeholders, because Home Assistant draws the real ones. -->
+<style>
+  html { font: 14px Arial, sans-serif; --primary-text-color: #141414; --secondary-text-color: #5e5e5e; --secondary-background-color: #eee; --box: #fff; background: #ddd; }
+  html.dark { --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --secondary-background-color: #282828; --box: #1c1c1c; background: #111; }
+  body { color: var(--primary-text-color); }
+  main { display: flex; flex-wrap: wrap; align-items: start; gap: 16px; }
+</style>
+<pre id="result">Running</pre>
+<main></main>
+<script>
+  // Stand-ins for the parts of Home Assistant that the card uses.
+  customElements.define("ha-card", class extends HTMLElement {
+    connectedCallback() {
+      this.style.cssText = "background: var(--box); border-radius: 12px";
+    }
+  });
+  window.loadCardHelpers = async () => ({
+    createCardElement: (config) => {
+      const chart = document.createElement("div");
+      chart.textContent = `Chart: ${config.entities.map((entity) => entity.name).join(", ")}`;
+      chart.style.cssText = "margin: 0 16px; padding: 32px 0; text-align: center; border: 1px dashed";
+      return chart;
+    },
+  });
+</script>
+<script src="computer-card.js"></script>
+<script>
+  const CONFIG = {
+    title: "Desktop",
+    subtitle: "8-core CPU · 16 GB GPU · 32 GB",
+    cpu: { usage: "sensor.cpu", temperature: "sensor.cpu_temp" },
+    gpu: { usage: "sensor.gpu", temperature: "sensor.gpu_temp" },
+    ram: { usage: "sensor.ram", detail: "sensor.ram_used" },
+    info: [{ name: "GPU power", entity: "sensor.power" }, { name: "Not in Home Assistant", entity: "sensor.missing" }],
+  };
+  const NORMAL = {
+    "sensor.cpu": "41.6 %", "sensor.cpu_temp": "72.3 °C", "sensor.gpu": "3.0 %", "sensor.gpu_temp": "48.0 °C",
+    "sensor.ram": "65.1 %", "sensor.ram_used": "20.8 GiB", "sensor.power": "38.2 W",
+  };
+  const every = (state) => Object.fromEntries(Object.keys(NORMAL).map((id) => [id, state]));
+  const hass = (values, darkMode = location.search === "?dark") => ({
+    themes: { darkMode },
+    states: Object.fromEntries(Object.entries(values).map(([id, state]) => [id, { entity_id: id, state }])),
+    formatEntityState: ({ state }) => (state === "unavailable" ? "Unavailable" : state),
+  });
+  const show = (width, values, config = CONFIG) => {
+    const card = document.createElement("computer-card");
+    card.style.width = `${width}px`;
+    card.setConfig(config);
+    card.hass = hass(values);
+    document.querySelector("main").append(card);
+    return card;
+  };
+  const texts = (card, selector) => [...card.shadowRoot.querySelectorAll(selector)].map((node) => node.textContent);
+
+  const failures = [];
+  const check = (name, ok) => ok || failures.push(name);
+
+  async function run() {
+    document.documentElement.classList.toggle("dark", location.search === "?dark");
+
+    // 304 px is the card width on a 320 px phone.
+    for (const width of [304, 344, 405]) {
+      for (const [name, values] of Object.entries({ normal: NORMAL, full: { ...NORMAL, ...every("100.0 %") }, offline: every("unavailable") })) {
+        const { shadowRoot } = show(width, values);
+        const right = shadowRoot.querySelector("ha-card").getBoundingClientRect().right;
+        const tiles = [...shadowRoot.querySelectorAll(".metrics button")];
+        check(`${name} at ${width} px: three tiles inside the card`, tiles.length === 3 && tiles.every((tile) => tile.getBoundingClientRect().right <= right));
+        check(`${name} at ${width} px: no value is cut off`, [...shadowRoot.querySelectorAll(".value")].every((node) => node.scrollWidth <= node.clientWidth));
+      }
+    }
+
+    const card = show(405, NORMAL);
+    check("shows the sensor values", texts(card, ".value").join() === "41.6 %,3.0 %,65.1 %");
+    check("says Online", texts(card, ".status").join() === "Online");
+    check("names a sensor that does not exist", texts(card, ".text").join() === "38.2 W,Not found");
+
+    card.hass = hass(every("unavailable"));
+    check("says Offline", texts(card, ".status").join() === "Offline");
+    check("shows a dash for each offline value", texts(card, ".value").join() === "–,–,–");
+    card.hass = hass(NORMAL);
+    check("comes back online", texts(card, ".status").join() === "Online");
+
+    card.hass = hass(NORMAL, true);
+    card.hass = hass(NORMAL, false);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    check("a theme change keeps one usage chart and one temperature chart", card.shadowRoot.querySelectorAll(".chart").length === 2);
+
+    let opened;
+    addEventListener("hass-more-info", (event) => (opened = event.detail.entityId), { once: true });
+    card.shadowRoot.querySelector(".metrics button").click();
+    check("a click opens the sensor", opened === "sensor.cpu");
+
+    const small = show(405, NORMAL, { title: "Only CPU", cpu: { usage: "sensor.cpu" } });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    check("works with only a CPU sensor", texts(small, ".value").join() === "41.6 %" && small.shadowRoot.querySelectorAll(".chart").length === 1);
+
+    let message;
+    try {
+      document.createElement("computer-card").setConfig({ title: "No sensors" });
+    } catch (error) {
+      message = error.message;
+    }
+    check("asks for cpu.usage", message === "cpu.usage is required");
+  }
+
+  run()
+    .catch((error) => failures.push(String(error)))
+    .then(() => (document.getElementById("result").textContent = failures.length ? `FAILED\n${failures.join("\n")}` : "ALL CHECKS PASSED"));
+</script>

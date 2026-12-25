@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Glances</Name>
+  <Repository>nicolargo/glances:ubuntu-4.5.11-full</Repository>
+  <Registry>https://hub.docker.com/r/nicolargo/glances</Registry>
+  <Network>host</Network>
+  <Privileged>false</Privileged>
+  <Shell>bash</Shell>
+  <Project>https://github.com/nicolargo/glances</Project>
+  <Overview>Unraid hardware metrics for Home Assistant. LAN access without a login. Only CPU, memory, sensors, GPU, filesystems, uptime and quicklook are enabled.</Overview>
+  <Category>Tools:</Category>
+  <WebUI>http://[IP]:61208/</WebUI>
+  <ExtraParams>--pid=host --runtime=nvidia --restart=unless-stopped --user=65534:65534 --cap-drop=ALL --security-opt=no-new-privileges</ExtraParams>
+  <Config Name="Glances options" Target="GLANCES_OPT" Type="Variable" Display="always" Required="true">-w -p 61208 -t 5 --cached-time 5 --disable-process --disable-plugin all --enable-plugin cpu,mem,sensors,gpu,fs,uptime,quicklook --disable-autodiscover -B SERVER_IP -C /etc/glances/glances.conf</Config>
+  <Config Name="NVIDIA devices" Target="NVIDIA_VISIBLE_DEVICES" Type="Variable" Display="advanced" Required="true">all</Config>
+  <Config Name="NVIDIA capabilities" Target="NVIDIA_DRIVER_CAPABILITIES" Type="Variable" Display="advanced" Required="true">utility</Config>
+  <Config Name="Filesystem filter" Target="/etc/glances/glances.conf" Mode="ro" Type="Path" Display="advanced" Required="true">/mnt/user/appdata/glances/glances.conf</Config>
+  <Config Name="User shares" Target="/mnt/user" Mode="ro" Type="Path" Display="advanced" Required="true">/mnt/user</Config>
+  <Config Name="Cache pool" Target="/mnt/cache" Mode="ro" Type="Path" Display="advanced" Required="true">/mnt/cache</Config>
+</Container>
